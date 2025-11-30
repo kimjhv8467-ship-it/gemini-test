@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Uploader</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 50px; background-color: #f0f0f0; }
+        .container { max-width: 600px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        #image-display { margin-top: 20px; max-width: 100%; border-radius: 4px; }
+        .stats { margin: 20px 0; font-size: 1.2em; }
+        .stats span { margin: 0 15px; }
+        button { padding: 10px 20px; font-size: 1em; cursor: pointer; border: none; border-radius: 4px; background-color: #007bff; color: white; }
+        button:hover { background-color: #0056b3; }
+        input[type="file"] { margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Image Viewer</h1>
+        
+        <div class="stats">
+            <span id="views">Views: 0</span>
+            <span id="likes">Likes: 0</span>
+        </div>
+
+        <form id="upload-form" enctype="multipart/form-data">
+            <input type="file" name="myImage" id="myImage">
+            <button type="submit">Upload Image</button>
+        </form>
+
+        <button id="like-btn">❤️ Like</button>
+
+        <img id="image-display" src="" alt="Uploaded Image"/>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const viewsEl = document.getElementById('views');
+            const likesEl = document.getElementById('likes');
+            const imageEl = document.getElementById('image-display');
+            const likeBtn = document.getElementById('like-btn');
+            const uploadForm = document.getElementById('upload-form');
+
+            // Fetch initial stats on page load
+            fetch('/stats')
+                .then(res => res.json())
+                .then(data => {
+                    viewsEl.textContent = `Views: ${data.views}`;
+                    likesEl.textContent = `Likes: ${data.likes}`;
+                    if (data.image) {
+                        imageEl.src = data.image;
+                    }
+                })
+                .catch(err => console.error('Error fetching stats:', err));
+
+            // Handle "Like" button click
+            likeBtn.addEventListener('click', () => {
+                fetch('/like', { method: 'POST' })
+                    .then(res => res.json())
+                    .then(data => {
+                        likesEl.textContent = `Likes: ${data.likes}`;
+                    })
+                    .catch(err => console.error('Error liking:', err));
+            });
+
+            // Handle image upload
+            uploadForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const formData = new FormData(uploadForm);
+                
+                fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.file) {
+                        imageEl.src = data.file;
+                    }
+                    console.log(data.msg);
+                })
+                .catch(err => console.error('Error uploading file:', err));
+            });
+        });
+    </script>
+
+</body>
+</html>
